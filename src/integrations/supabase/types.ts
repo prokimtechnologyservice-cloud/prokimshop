@@ -570,6 +570,7 @@ export type Database = {
           acknowledged_at: string | null
           acknowledged_by: string | null
           created_at: string
+          deleted_at: string | null
           delivered_payload: string | null
           farm_account_name: string | null
           farm_account_password: string | null
@@ -594,6 +595,7 @@ export type Database = {
           acknowledged_at?: string | null
           acknowledged_by?: string | null
           created_at?: string
+          deleted_at?: string | null
           delivered_payload?: string | null
           farm_account_name?: string | null
           farm_account_password?: string | null
@@ -617,6 +619,7 @@ export type Database = {
           acknowledged_at?: string | null
           acknowledged_by?: string | null
           created_at?: string
+          deleted_at?: string | null
           delivered_payload?: string | null
           farm_account_name?: string | null
           farm_account_password?: string | null

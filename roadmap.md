@@ -1,0 +1,5 @@
+- [ ] Fix customer support chat scrolling and let customers clear only their own thread safely.
+- [ ] Show the full countdown description without truncation.
+- [ ] Add installable customer PWA support and clearer mobile navigation.
+- [ ] Move deleted admin-tracking items to recoverable trash and add restore.
+- [ ] Add a separate `/admin-app` entry and installable admin app manifest alongside the customer app.

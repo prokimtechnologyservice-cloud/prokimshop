@@ -15,6 +15,13 @@
       "when": 1793679802645,
       "tag": "0001_topup_order_link",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796534143291,
+      "tag": "0002_order_tracking_trash",
+      "breakpoints": true
     }
   ]
 }
