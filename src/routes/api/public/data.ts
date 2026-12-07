@@ -376,7 +376,7 @@ async function handlePost({ request }: { request: Request }) {
     if (action === "public-aggregates") {
       const [{ data: acct }, { data: sold }] = await Promise.all([
         db.from("product_account_stock").select("product_id").eq("status", "available"),
-        db.from("order_items").select("product_id, quantity"),
+        db.from("order_items").select("product_id, quantity").is("deleted_at", null),
       ]);
       const available: Record<string, number> = {};
       for (const r of (acct as any[]) ?? []) {
@@ -394,7 +394,7 @@ async function handlePost({ request }: { request: Request }) {
       const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
       let usersQ = db.from("profiles").select("id", { count: "exact", head: true });
       let topupQ = db.from("wallet_transactions").select("amount").eq("type", "topup");
-      let soldQ = db.from("order_items").select("quantity");
+      let soldQ = db.from("order_items").select("quantity").is("deleted_at", null);
       if (resetAt) {
         usersQ = usersQ.gte("created_at", resetAt);
         topupQ = topupQ.gte("created_at", resetAt);
@@ -443,6 +443,7 @@ async function handlePost({ request }: { request: Request }) {
         .from("order_items")
         .select("id")
         .eq("fulfillment_status", "pending")
+        .is("deleted_at", null)
         .order("created_at", { ascending: true })
         .limit(1000);
       return ok({ data: (data ?? []).map((r: any) => r.id) });
@@ -452,11 +453,12 @@ async function handlePost({ request }: { request: Request }) {
       const itemId = String(body.item_id ?? "");
       const { data: item } = await db
         .from("order_items")
-        .select("id, quantity, product_id, fulfillment_status, orders!inner(user_id, payment_status)")
+        .select("id, quantity, product_id, fulfillment_status, deleted_at, orders!inner(user_id, payment_status)")
         .eq("id", itemId)
         .maybeSingle();
       if (!item) return bad("ไม่พบรายการนี้", 404);
       const row: any = item;
+      if (row.deleted_at) return bad("รายการนี้อยู่ในถังขยะแล้ว", 400);
       if (scope === "user") {
         if (row.orders?.user_id !== session.user_id) return bad("forbidden", 403);
         if (row.fulfillment_status !== "pending" || row.orders?.payment_status === "paid") {
@@ -465,11 +467,31 @@ async function handlePost({ request }: { request: Request }) {
       } else if (!session.staff_id) {
         return bad("not staff", 401);
       }
-      await db.from("order_items").update({ fulfillment_status: "cancelled" }).eq("id", itemId);
+      await db.from("order_items").update({ fulfillment_status: "cancelled" }).eq("id", itemId).is("deleted_at", null);
       if (row.product_id) {
         await db.rpc("adjust_product_stock" as any, { _product_id: row.product_id, _delta: row.quantity });
         await db.rpc("bump_sold_count" as any, { _product_id: row.product_id, _delta: -row.quantity });
       }
+      return ok({ data: true });
+    }
+
+    if (action === "trash-item" || action === "restore-item") {
+      if (scope !== "staff" || !session.staff_id) return bad("not staff", 401);
+      const itemId = String(body.item_id ?? "");
+      if (!itemId) return bad("missing order item id");
+      const { data: item, error: itemError } = await db
+        .from("order_items")
+        .select("id, deleted_at")
+        .eq("id", itemId)
+        .maybeSingle();
+      if (itemError) return bad(itemError.message);
+      if (!item) return bad("ไม่พบรายการนี้", 404);
+      const deletedAt = action === "trash-item" ? new Date().toISOString() : null;
+      const { error } = await db
+        .from("order_items")
+        .update({ deleted_at: deletedAt })
+        .eq("id", itemId);
+      if (error) return bad(error.message);
       return ok({ data: true });
     }
 

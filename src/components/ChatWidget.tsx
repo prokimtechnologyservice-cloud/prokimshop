@@ -36,7 +36,7 @@ import {
 import { useLocation } from "@tanstack/react-router";
 import { toast } from "sonner";
 
-function AttachmentView({ m, onOpenImage }: { m: ChatMessage; onOpenImage: (url: string) => void }) {
+function AttachmentView({ m, onOpenImage, onMediaLoad }: { m: ChatMessage; onOpenImage: (url: string) => void; onMediaLoad?: () => void }) {
   if (!m.attachment_url) return null;
   if (m.attachment_type === "image") {
     return (
@@ -44,12 +44,13 @@ function AttachmentView({ m, onOpenImage }: { m: ChatMessage; onOpenImage: (url:
         src={m.attachment_url}
         alt="แนบไฟล์"
         className="mt-1 max-h-48 rounded-lg cursor-pointer object-cover"
+        onLoad={onMediaLoad}
         onClick={() => onOpenImage(m.attachment_url!)}
       />
     );
   }
   if (m.attachment_type === "video") {
-    return <video src={m.attachment_url} controls className="mt-1 max-h-48 rounded-lg" />;
+    return <video src={m.attachment_url} controls className="mt-1 max-h-48 rounded-lg" onLoadedMetadata={onMediaLoad} />;
   }
   if (m.attachment_type === "audio") {
     return <audio src={m.attachment_url} controls className="mt-1 w-full" />;
@@ -132,7 +133,13 @@ export function ChatWidget() {
             if (open) markRead(thread.id, "user");
             else setUnread((u) => u + incomingAdmin);
           }
-          return rows;
+          const unchanged = prev.length === rows.length && prev.every((old, index) => {
+            const current = rows[index];
+            return current !== undefined && old.id === current.id && old.body === current.body &&
+              old.deleted === current.deleted && old.edited_at === current.edited_at &&
+              old.attachment_url === current.attachment_url && old.attachment_type === current.attachment_type;
+          });
+          return unchanged ? prev : rows;
         });
       } catch {
         /* ignore */
@@ -146,10 +153,21 @@ export function ChatWidget() {
 
   // scroll to bottom on new messages
   useEffect(() => {
-    if (open && listRef.current) {
-      listRef.current.scrollTop = listRef.current.scrollHeight;
-    }
+    if (!open) return;
+    const frame = window.requestAnimationFrame(() => {
+      const list = listRef.current;
+      list?.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [messages, open]);
+
+  function scrollToLatest() {
+    if (!open) return;
+    window.requestAnimationFrame(() => {
+      const list = listRef.current;
+      list?.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
+    });
+  }
 
   useEffect(() => {
     if (open && thread) {
@@ -193,7 +211,7 @@ export function ChatWidget() {
 
   async function onReset() {
     if (!thread) return;
-    await resetThread(thread.id);
+    await resetThread(thread.id, "user");
     setMessages([]);
     toast.success("รีเซ็ตแชทแล้ว");
   }
@@ -202,7 +220,7 @@ export function ChatWidget() {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="fixed bottom-4 right-4 z-40 h-14 w-14 rounded-full bg-gradient-to-br from-primary to-gold text-onyx shadow-luxe flex items-center justify-center hover:scale-105 transition"
+        className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-primary to-gold text-onyx shadow-luxe transition hover:scale-105 sm:bottom-4"
         aria-label="แชทกับแอดมิน"
       >
         <MessageCircle className="w-6 h-6" />
@@ -222,20 +240,20 @@ export function ChatWidget() {
             <div className="flex items-center gap-2 min-w-0 shrink-0">
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="ghost" size="sm" className="text-xs gap-1 text-muted-foreground px-2 sm:px-3">
-                  <RotateCcw className="w-3.5 h-3.5" /> <span className="hidden sm:inline">รีเซ็ตแชท</span>
+                  <Button variant="ghost" size="sm" className="gap-1 px-2 text-xs text-muted-foreground sm:px-3">
+                  <RotateCcw className="h-3.5 w-3.5" /> <span className="hidden sm:inline">ล้างแชทของฉัน</span>
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>รีเซ็ตแชท?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    ข้อความทั้งหมดในแชทนี้จะถูกลบอย่างถาวร ไม่สามารถกู้คืนได้
+                    ข้อความในแชทของคุณจะถูกล้างออกจากหน้าจอ โดยไม่กระทบแชทของลูกค้าคนอื่น
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-                  <AlertDialogAction onClick={onReset}>ยืนยันรีเซ็ต</AlertDialogAction>
+                <AlertDialogAction onClick={onReset}>ยืนยันล้างแชท</AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
@@ -261,7 +279,7 @@ export function ChatWidget() {
                       ) : (
                         <>
                           {m.body && <div className="whitespace-pre-wrap break-words">{m.body}</div>}
-                          <AttachmentView m={m} onOpenImage={setLightbox} />
+                          <AttachmentView m={m} onOpenImage={setLightbox} onMediaLoad={scrollToLatest} />
                         </>
                       )}
                       <div className="text-[9px] opacity-60 mt-1">
@@ -328,7 +346,7 @@ export function ChatWidget() {
                       ) : (
                         <>
                           {m.body}
-                          <AttachmentView m={m} onOpenImage={setLightbox} />
+                          <AttachmentView m={m} onOpenImage={setLightbox} onMediaLoad={scrollToLatest} />
                         </>
                       )}
                       {!isEditing && (

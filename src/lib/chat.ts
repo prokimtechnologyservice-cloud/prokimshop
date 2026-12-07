@@ -44,12 +44,14 @@ export async function ensureUserThread(userId: string): Promise<ChatThread> {
 }
 
 export async function fetchMessages(threadId: string, side: Side = "user"): Promise<ChatMessage[]> {
-  const { data, error } = await db(side)
+  let query = db(side)
     .from("chat_messages")
     .select("*")
     .eq("thread_id", threadId)
     .order("created_at", { ascending: true })
     .limit(500);
+  if (side === "user") query = query.eq("deleted", false);
+  const { data, error } = await query;
   if (error) throw error;
   return (data as ChatMessage[]) ?? [];
 }
@@ -112,9 +114,17 @@ export async function deleteMessage(id: string, side: Side = "user") {
     .eq("id", id);
 }
 
-export async function resetThread(threadId: string) {
-  const side: Side = "admin";
-  await db(side).from("chat_messages").delete().eq("thread_id", threadId);
+export async function resetThread(threadId: string, side: Side = "admin") {
+  const { error } = await db(side)
+    .from("chat_messages")
+    .update({ deleted: true, body: "", attachment_url: null, attachment_type: null })
+    .eq("thread_id", threadId);
+  if (error) throw new Error(error.message);
+  const { error: threadError } = await db(side)
+    .from("chat_threads")
+    .update({ updated_at: new Date().toISOString() })
+    .eq("id", threadId);
+  if (threadError) throw new Error(threadError.message);
 }
 
 export async function broadcastMessage(

@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminAppRouteImport } from './routes/admin-app'
 import { Route as GivecardRouteImport } from './routes/givecard'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as OrdersRouteImport } from './routes/orders'
@@ -34,6 +35,11 @@ import { Route as ApiPublicTopupMarkOrderDeliveredRouteImport } from './routes/a
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminAppRoute = AdminAppRouteImport.update({
+  id: '/admin-app',
+  path: '/admin-app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GivecardRoute = GivecardRouteImport.update({
@@ -142,6 +148,7 @@ const ApiPublicTopupMarkOrderDeliveredRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin-app': typeof AdminAppRoute
   '/givecard': typeof GivecardRoute
   '/history': typeof HistoryRoute
   '/orders': typeof OrdersRoute
@@ -165,6 +172,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin-app': typeof AdminAppRoute
   '/givecard': typeof GivecardRoute
   '/history': typeof HistoryRoute
   '/orders': typeof OrdersRoute
@@ -189,6 +197,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin-app': typeof AdminAppRoute
   '/givecard': typeof GivecardRoute
   '/history': typeof HistoryRoute
   '/orders': typeof OrdersRoute
@@ -214,6 +223,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin-app'
     | '/givecard'
     | '/history'
     | '/orders'
@@ -237,6 +247,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/admin-app'
     | '/givecard'
     | '/history'
     | '/orders'
@@ -260,6 +271,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/admin-app'
     | '/givecard'
     | '/history'
     | '/orders'
@@ -284,6 +296,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminAppRoute: typeof AdminAppRoute
   GivecardRoute: typeof GivecardRoute
   HistoryRoute: typeof HistoryRoute
   OrdersRoute: typeof OrdersRoute
@@ -313,6 +326,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin-app': {
+      id: '/admin-app'
+      path: '/admin-app'
+      fullPath: '/admin-app'
+      preLoaderRoute: typeof AdminAppRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/givecard': {
@@ -460,6 +480,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminAppRoute: AdminAppRoute,
   GivecardRoute: GivecardRoute,
   HistoryRoute: HistoryRoute,
   OrdersRoute: OrdersRoute,

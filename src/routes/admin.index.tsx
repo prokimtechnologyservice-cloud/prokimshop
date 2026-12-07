@@ -1675,19 +1675,22 @@ const STATUS_COLOR: Record<FStatus, string> = {
 function TrackingManager() {
   const staff = getStaff();
   const [items, setItems] = useState<any[]>([]);
+  const [trashItems, setTrashItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showDone, setShowDone] = useState(false);
+  const [showTrash, setShowTrash] = useState(false);
 
   async function load() {
     setLoading(true);
-    const { data } = await supabase
-      .from("order_items")
-      .select(
-        "id, order_id, product_id, product_name, product_image, unit_price, quantity, created_at, acknowledged, acknowledged_at, fulfillment_status, return_status, return_reason, roblox_name, farm_account_name, farm_account_password, products(image_url, product_type), orders!inner(user_id, ip_address, receipt_code, payment_status, profiles(username, roblox_name))",
-      )
-      .order("created_at", { ascending: true })
-      .limit(500);
-    setItems((data as any[]) ?? []);
+    const columns = "id, order_id, product_id, product_name, product_image, unit_price, quantity, created_at, deleted_at, acknowledged, acknowledged_at, fulfillment_status, return_status, return_reason, roblox_name, farm_account_name, farm_account_password, products(image_url, product_type), orders!inner(user_id, ip_address, receipt_code, payment_status, profiles(username, roblox_name))";
+    const [activeResult, trashResult] = await Promise.all([
+      supabase.from("order_items").select(columns).is("deleted_at", null).order("created_at", { ascending: true }).limit(500),
+      supabase.from("order_items").select(columns).not("deleted_at", "is", null).order("deleted_at", { ascending: false }).limit(500),
+    ]);
+    if (activeResult.error) toast.error(activeResult.error.message);
+    if (trashResult.error) toast.error(trashResult.error.message);
+    setItems((activeResult.data as any[]) ?? []);
+    setTrashItems((trashResult.data as any[]) ?? []);
 
     setLoading(false);
   }
@@ -1715,17 +1718,24 @@ function TrackingManager() {
   }
 
   async function deleteItem(it: any) {
-    if (!confirm(`ลบรายการ "${it.product_name}" ออกจากระบบติดตาม?`)) return;
-    const { error } = await supabase.from("order_items").delete().eq("id", it.id);
-    if (error) return toast.error(error.message);
-    // remove the parent order too when it has no items left
-    const { count } = await supabase
-      .from("order_items")
-      .select("id", { count: "exact", head: true })
-      .eq("order_id", it.order_id);
-    if (!count) await supabase.from("orders").delete().eq("id", it.order_id);
-    toast.success("ลบรายการแล้ว");
-    load();
+    if (!confirm(`ย้ายรายการ "${it.product_name}" ไปถังขยะ? สามารถกู้คืนได้ภายหลัง`)) return;
+    try {
+      await gatewayAction("staff", "trash-item", { item_id: it.id });
+      toast.success("ย้ายรายการไปถังขยะแล้ว");
+      await load();
+    } catch (e: any) {
+      toast.error(e.message ?? "ย้ายรายการไม่สำเร็จ");
+    }
+  }
+
+  async function restoreItem(it: any) {
+    try {
+      await gatewayAction("staff", "restore-item", { item_id: it.id });
+      toast.success("กู้คืนรายการแล้ว");
+      await load();
+    } catch (e: any) {
+      toast.error(e.message ?? "กู้คืนไม่สำเร็จ");
+    }
   }
 
   async function markPaid(it: any) {
@@ -1799,18 +1809,21 @@ function TrackingManager() {
   const active = items.filter((i) => (i.fulfillment_status ?? "pending") !== "delivered");
   const done = items.filter((i) => i.fulfillment_status === "delivered").reverse();
   const pendingList = active.filter((i) => (i.fulfillment_status ?? "pending") === "pending");
-  const visible = showDone ? [...active, ...done] : active;
+  const visible = showTrash ? trashItems : showDone ? [...active, ...done] : active;
 
   return (
     <div className="space-y-4 py-4">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="text-sm">
+        {!showTrash && <div className="text-sm">
           <span className="text-amber-300 font-bold">{pendingList.length}</span> รอรับ ·{" "}
           <span className="text-sky-300 font-bold">{active.length - pendingList.length}</span> กำลังดำเนินการ ·{" "}
           <span className="text-emerald-400 font-bold">{done.length}</span> สำเร็จ
-        </div>
-        <Button size="sm" variant="outline" onClick={() => setShowDone((v) => !v)}>
+        </div>}
+        {!showTrash && <Button size="sm" variant="outline" onClick={() => setShowDone((v) => !v)}>
           {showDone ? "ซ่อนที่จัดส่งแล้ว" : "แสดงที่จัดส่งแล้ว"}
+        </Button>}
+        <Button size="sm" variant={showTrash ? "luxe" : "outline"} onClick={() => setShowTrash((v) => !v)}>
+          {showTrash ? "กลับรายการปกติ" : `ถังขยะ (${trashItems.length})`}
         </Button>
         <Button size="sm" variant="outline" onClick={load}>รีเฟรช</Button>
       </div>
@@ -1818,7 +1831,7 @@ function TrackingManager() {
       {loading ? (
         <div className="text-muted-foreground text-sm py-6 text-center">กำลังโหลด...</div>
       ) : visible.length === 0 ? (
-        <div className="text-muted-foreground text-sm py-6 text-center">ไม่มีรายการ</div>
+        <div className="py-6 text-center text-sm text-muted-foreground">{showTrash ? "ถังขยะว่าง" : "ไม่มีรายการ"}</div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {visible.map((it) => {
@@ -1835,7 +1848,9 @@ function TrackingManager() {
               <div
                 key={it.id}
                 className={`rounded-lg border p-3 bg-gradient-card ${
-                  status === "delivered"
+                  showTrash
+                    ? "border-destructive/40 opacity-80"
+                    : status === "delivered"
                     ? "border-emerald-500/30 opacity-70"
                     : status === "pending"
                       ? "border-gold/40"
@@ -1872,6 +1887,7 @@ function TrackingManager() {
                     </div>
                   </div>
                   <div className="text-right shrink-0 flex flex-col items-end gap-1">
+                    {showTrash && <span className="text-xs text-destructive">อยู่ในถังขยะ</span>}
                     <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_COLOR[status]}`}>
                       {STATUS_LABEL[status]}
                     </span>
@@ -1902,6 +1918,11 @@ function TrackingManager() {
 
 
                 <div className="mt-3 flex flex-wrap gap-1.5">
+                  {showTrash ? (
+                    <Button size="sm" variant="outline" onClick={() => restoreItem(it)}>
+                      <RotateCcw className="mr-1 h-3.5 w-3.5" /> กู้คืนรายการ
+                    </Button>
+                  ) : <>
                   {canAdvance && (
                     <Button size="sm" variant="luxe" onClick={() => advance(it)}>
                       → {STATUS_LABEL[STATUS_FLOW[STATUS_FLOW.indexOf(status) + 1] as FStatus]}
@@ -1948,8 +1969,9 @@ function TrackingManager() {
                     className="text-destructive"
                     onClick={() => deleteItem(it)}
                   >
-                    <Trash2 className="w-3.5 h-3.5" /> ลบรายการ
+                    <Trash2 className="w-3.5 h-3.5" /> ย้ายลงถังขยะ
                   </Button>
+                  </>}
 
                 </div>
                 {it.return_status && it.return_status !== "none" && (

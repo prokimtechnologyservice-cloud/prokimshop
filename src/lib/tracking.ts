@@ -98,6 +98,7 @@ export async function fetchPendingQueue(): Promise<TrackingItem[]> {
       "id, order_id, product_id, product_name, product_image, unit_price, quantity, created_at, acknowledged, acknowledged_at, fulfillment_status, return_status, return_reason, returned_at, products(image_url), orders!inner(user_id, profiles(username, roblox_name))",
     )
     .neq("fulfillment_status", "delivered")
+    .is("deleted_at", null)
     .order("created_at", { ascending: true });
   if (error) throw error;
   return (data ?? []).map((r: any) => ({
@@ -129,6 +130,7 @@ export async function fetchUserTracking(userId: string): Promise<TrackingItem[]>
       "id, order_id, product_id, product_name, product_image, unit_price, quantity, created_at, acknowledged, acknowledged_at, fulfillment_status, return_status, return_reason, returned_at, roblox_name, delivered_payload, products(image_url, claim_instructions, product_type), orders!inner(user_id, payment_status, created_at, paid_from_balance)",
     )
     .eq("orders.user_id", userId)
+    .is("deleted_at", null)
     .order("created_at", { ascending: false })
     .limit(200);
   if (error) throw error;
@@ -164,7 +166,7 @@ export async function fetchByReceiptIp(query: string): Promise<TrackingItem[]> {
   const { data: orders, error } = await (staffDb as any)
     .from("orders")
     .select(
-      "id, receipt_code, ip_address, created_at, payment_status, user_id, profiles(username), order_items(id, order_id, product_id, product_name, product_image, unit_price, quantity, created_at, acknowledged, acknowledged_at, fulfillment_status, return_status, return_reason, returned_at, roblox_name, delivered_payload)",
+      "id, receipt_code, ip_address, created_at, payment_status, user_id, profiles(username), order_items(id, order_id, product_id, product_name, product_image, unit_price, quantity, created_at, acknowledged, acknowledged_at, fulfillment_status, return_status, return_reason, returned_at, roblox_name, delivered_payload, deleted_at)",
     )
     .or(`receipt_code.ilike.%${q}%,ip_address.ilike.%${q}%`)
     .order("created_at", { ascending: false })
@@ -173,6 +175,7 @@ export async function fetchByReceiptIp(query: string): Promise<TrackingItem[]> {
   const out: TrackingItem[] = [];
   for (const o of orders ?? []) {
     for (const it of o.order_items ?? []) {
+      if (it.deleted_at) continue;
       out.push({
         id: it.id,
         order_id: it.order_id,
@@ -301,7 +304,8 @@ export async function markOrderPaid(orderId: string) {
       acknowledged_at: new Date().toISOString(),
     })
     .eq("order_id", orderId)
-    .eq("fulfillment_status", "pending");
+    .eq("fulfillment_status", "pending")
+    .is("deleted_at", null);
   if (ierr) throw ierr;
   // Unlock any game top-up lines (Prokim City) that shipped with this order.
   await (staffDb as any)

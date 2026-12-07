@@ -3,6 +3,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { OverlayLayer } from "@/components/OverlayLayer";
 import { LiveOverlayEditor } from "@/components/LiveOverlayEditor";
 import { ChatWidget } from "@/components/ChatWidget";
+import { MobileAppNav } from "@/components/MobileAppNav";
 import { useEffect } from "react";
 import { applyTheme, getTheme } from "@/lib/theme";
 
@@ -31,10 +32,16 @@ function NotFoundComponent() {
 }
 
 export const Route = createRootRoute({
-  head: () => ({
+  head: ({ matches }) => {
+    const isAdminApp = matches.some((match) => match.routeId === "/admin-app");
+    return ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "theme-color", content: "#ad1e27" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: isAdminApp ? "PROKIM Admin" : "PROKIM" },
       { name: "google-site-verification", content: "fQy3aPoH2g-e7jCqW80gJ6N_aEFheLJFW8vRWBJquZM" },
       { title: "Prokim shop — ร้านไอเทมเกมพรีเมียม" },
       { name: "description", content: "ซื้อ Robux, Blox Fruits, Brookhaven , Grow a garden 2 , และอื่นของ roblox ในที่เดียว" },
@@ -44,16 +51,18 @@ export const Route = createRootRoute({
       { name: "twitter:card", content: "summary" },
       { name: "twitter:title", content: "Prokim shop — ร้านไอเทมเกมพรีเมียม" },
       { name: "twitter:description", content: "ซื้อ Robux, Blox Fruits, Brookhaven , Grow a garden 2 , และอื่นของ roblox ในที่เดียว" },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/c2c5e1da-4531-4566-ac40-766119c09b38/id-preview-e1033925--aa69e5ed-f862-4388-ac00-21d650b4c7fd.lovable.app-1777872215475.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/c2c5e1da-4531-4566-ac40-766119c09b38/id-preview-e1033925--aa69e5ed-f862-4388-ac00-21d650b4c7fd.lovable.app-1777872215475.png" },
     ],
     links: [
+      { rel: "manifest", href: isAdminApp ? "/admin.webmanifest" : "/manifest.webmanifest" },
+      { rel: "icon", type: "image/png", href: "/favicon.png" },
+      { rel: "apple-touch-icon", href: "/prokim-app-icon-192.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700;800&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" },
       { rel: "stylesheet", href: appCss },
     ],
-  }),
+  });
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
@@ -61,7 +70,7 @@ export const Route = createRootRoute({
 
 function RootShell({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="th">
       <head>
         <HeadContent />
       </head>
@@ -86,6 +95,7 @@ function RootComponent() {
     <div className="relative min-h-screen">
       <ThemeInit />
       <Outlet />
+      <MobileAppNav />
       <OverlayLayer />
       <LiveOverlayEditor />
       <ChatWidget />
