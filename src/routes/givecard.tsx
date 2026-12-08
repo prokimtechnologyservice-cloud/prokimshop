@@ -34,6 +34,8 @@ export const Route = createFileRoute("/givecard")({
       { name: "description", content: "กรอกหรือสแกนรหัสบัตรของขวัญ PROKIM เพื่อรับเครดิตและของรางวัล" },
       { property: "og:title", content: "ใช้บัตรของขวัญ - PROKIM" },
       { property: "og:description", content: "กรอกหรือสแกนรหัสบัตรของขวัญ PROKIM เพื่อรับเครดิตและของรางวัล" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
 });

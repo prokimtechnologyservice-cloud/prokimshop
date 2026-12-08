@@ -8,6 +8,8 @@ export const Route = createFileRoute("/category/$slug")({
       { name: "description", content: `เลือกซื้อไอเทมในหมวด ${params.slug} ที่ PROKIM` },
       { property: "og:title", content: `หมวด ${params.slug} — PROKIM` },
       { property: "og:description", content: `เลือกซื้อไอเทมในหมวด ${params.slug} ที่ PROKIM` },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: RedirectToHome,

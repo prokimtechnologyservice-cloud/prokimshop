@@ -22,7 +22,7 @@ function AdminAppEntry() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const destination = getStaff() ? "/admin/" : "/admin/login";
+    const destination = getStaff() ? "/admin" : "/admin/login";
     navigate({ to: destination, replace: true });
   }, [navigate]);
 

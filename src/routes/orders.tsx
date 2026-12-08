@@ -38,6 +38,10 @@ export const Route = createFileRoute("/orders")({
     meta: [
       { title: "ติดตามคำสั่งซื้อ — PROKIM" },
       { name: "description", content: "ติดตามสถานะการสั่งซื้อสินค้าของคุณ" },
+      { property: "og:title", content: "ติดตามคำสั่งซื้อ — PROKIM" },
+      { property: "og:description", content: "ติดตามสถานะการสั่งซื้อสินค้าของคุณ" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: OrdersPage,

@@ -9,10 +9,12 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/product/$id")({
   head: ({ params }) => ({
     meta: [
-      { title: `สินค้า — PROKIM` },
+      { title: `สินค้า ${params.id.slice(0, 8)} — PROKIM` },
       { name: "description", content: `รายละเอียดสินค้า ${params.id} — PROKIM` },
-      { property: "og:title", content: `สินค้า PROKIM` },
+      { property: "og:title", content: `สินค้า ${params.id.slice(0, 8)} — PROKIM` },
       { property: "og:description", content: "ไอเทมเกมพรีเมียม Robux, Blox Fruits และอื่นๆ" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: ProductDetailPage,

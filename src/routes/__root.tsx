@@ -1,4 +1,4 @@
-import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
+import { Outlet, Link, createRootRoute, HeadContent, Scripts, useLocation } from "@tanstack/react-router";
 import { Toaster } from "@/components/ui/sonner";
 import { OverlayLayer } from "@/components/OverlayLayer";
 import { LiveOverlayEditor } from "@/components/LiveOverlayEditor";
@@ -32,16 +32,14 @@ function NotFoundComponent() {
 }
 
 export const Route = createRootRoute({
-  head: ({ matches }) => {
-    const isAdminApp = matches.some((match) => match.routeId === "/admin-app");
-    return ({
+  head: () => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "theme-color", content: "#ad1e27" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-title", content: isAdminApp ? "PROKIM Admin" : "PROKIM" },
+      { name: "apple-mobile-web-app-title", content: "PROKIM" },
       { name: "google-site-verification", content: "fQy3aPoH2g-e7jCqW80gJ6N_aEFheLJFW8vRWBJquZM" },
       { title: "Prokim shop — ร้านไอเทมเกมพรีเมียม" },
       { name: "description", content: "ซื้อ Robux, Blox Fruits, Brookhaven , Grow a garden 2 , และอื่นของ roblox ในที่เดียว" },
@@ -53,7 +51,7 @@ export const Route = createRootRoute({
       { name: "twitter:description", content: "ซื้อ Robux, Blox Fruits, Brookhaven , Grow a garden 2 , และอื่นของ roblox ในที่เดียว" },
     ],
     links: [
-      { rel: "manifest", href: isAdminApp ? "/admin.webmanifest" : "/manifest.webmanifest" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "icon", type: "image/png", href: "/favicon.png" },
       { rel: "apple-touch-icon", href: "/prokim-app-icon-192.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -61,8 +59,7 @@ export const Route = createRootRoute({
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700;800&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" },
       { rel: "stylesheet", href: appCss },
     ],
-  });
-  },
+  }),
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
@@ -91,6 +88,17 @@ function ThemeInit() {
 }
 
 function RootComponent() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+    if (manifest) {
+      manifest.href = pathname.startsWith("/admin") ? "/admin.webmanifest" : "/manifest.webmanifest";
+    }
+    const appTitle = document.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-title"]');
+    if (appTitle) appTitle.content = pathname.startsWith("/admin") ? "PROKIM Admin" : "PROKIM";
+  }, [pathname]);
+
   return (
     <div className="relative min-h-screen">
       <ThemeInit />

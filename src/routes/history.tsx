@@ -13,6 +13,10 @@ export const Route = createFileRoute("/history")({
     meta: [
       { title: "ประวัติการซื้อ — PROKIM" },
       { name: "description", content: "ใบเสร็จการสั่งซื้อย้อนหลังของคุณ" },
+      { property: "og:title", content: "ประวัติการซื้อ — PROKIM" },
+      { property: "og:description", content: "ใบเสร็จการสั่งซื้อย้อนหลังของคุณ" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: HistoryPage,

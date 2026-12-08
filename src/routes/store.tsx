@@ -17,6 +17,8 @@ export const Route = createFileRoute("/store")({
       { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "หน้าร้าน PROKIM" },
       { property: "og:description", content: "ระบบสั่งซื้อสำหรับลูกค้าหน้าร้าน ชำระเงินกับพนักงาน" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: StorePage,

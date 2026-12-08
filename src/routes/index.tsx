@@ -46,6 +46,13 @@ export const Route = createFileRoute("/")({
         name: "description",
         content: "ซื้อ Robux, Blox Fruits, Brookhaven , Grow a garden 2 , และอื่นของ roblox ในที่เดียว",
       },
+      { property: "og:title", content: "Prokim shop — ร้านไอเทมเกมพรีเมียม" },
+      {
+        property: "og:description",
+        content: "ซื้อ Robux, Blox Fruits, Brookhaven , Grow a garden 2 , และอื่นของ roblox ในที่เดียว",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Index,

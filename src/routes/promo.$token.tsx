@@ -15,6 +15,8 @@ export const Route = createFileRoute("/promo/$token")({
       { name: "description", content: "รับสิทธิ์ส่วนลดและโปรโมชั่นพิเศษจาก PROKIM ผ่านลิงก์นี้" },
       { property: "og:title", content: "รับสิทธิ์โปรโมชั่น - PROKIM" },
       { property: "og:description", content: "รับสิทธิ์ส่วนลดและโปรโมชั่นพิเศษจาก PROKIM ผ่านลิงก์นี้" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
 });

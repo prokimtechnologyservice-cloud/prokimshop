@@ -15,15 +15,18 @@ export const Route = createFileRoute("/search")({
   validateSearch: zodValidator(searchSchema),
   head: ({ match }) => {
     const q = (match.search as { q?: string })?.q ?? "";
+    const title = q ? `ค้นหา "${q}" — PROKIM` : "ค้นหาสินค้า — PROKIM";
+    const description = q
+      ? `ผลการค้นหา "${q}" บน PROKIM — Robux, Blox Fruits, Brookhaven, Grow a Garden 2 และไอเทมเกมยอดนิยม`
+      : "ค้นหา Robux, Blox Fruits, Grow a Garden 2 (GAG2), Brookhaven และไอเทมเกม Roblox ยอดนิยมที่ PROKIM";
     return {
       meta: [
-        { title: q ? `ค้นหา "${q}" — PROKIM` : "ค้นหาสินค้า — PROKIM" },
-        {
-          name: "description",
-          content: q
-            ? `ผลการค้นหา "${q}" บน PROKIM — Robux, Blox Fruits, Brookhaven, Grow a Garden 2 และไอเทมเกมยอดนิยม`
-            : "ค้นหา Robux, Blox Fruits, Grow a Garden 2 (GAG2), Brookhaven และไอเทมเกม Roblox ยอดนิยมที่ PROKIM",
-        },
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary" },
       ],
     };
   },
