@@ -314,13 +314,13 @@ export function ChatAdmin() {
                 <div className="flex items-center gap-2 shrink-0">
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
-                    <Button variant="ghost" size="sm" className="gap-1 px-2 text-xs text-muted-foreground sm:px-3">
+                    <Button aria-label="ล้างแชทนี้" title="ล้างแชทนี้" variant="ghost" size="sm" className="gap-1 px-2 text-xs text-muted-foreground sm:px-3">
                       <RotateCcw className="h-3.5 w-3.5" /> <span className="hidden sm:inline">ล้างแชท</span>
                     </Button>
                   </AlertDialogTrigger>
                   <AlertDialogContent>
                     <AlertDialogHeader>
-                      <AlertDialogTitle>รีเซ็ตแชท?</AlertDialogTitle>
+                    <AlertDialogTitle>ล้างแชทนี้?</AlertDialogTitle>
                       <AlertDialogDescription>
                         ข้อความในแชทนี้จะถูกล้างจากหน้าสนทนาและแทนด้วยสถานะข้อความถูกลบ
                       </AlertDialogDescription>

@@ -211,9 +211,13 @@ export function ChatWidget() {
 
   async function onReset() {
     if (!thread) return;
-    await resetThread(thread.id, "user");
-    setMessages([]);
-    toast.success("รีเซ็ตแชทแล้ว");
+    try {
+      await resetThread(thread.id, "user");
+      setMessages([]);
+      toast.success("ล้างแชทแล้ว");
+    } catch (error: any) {
+      toast.error(error.message ?? "ล้างแชทไม่สำเร็จ");
+    }
   }
 
   return (
@@ -240,13 +244,13 @@ export function ChatWidget() {
             <div className="flex items-center gap-2 min-w-0 shrink-0">
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                  <Button variant="ghost" size="sm" className="gap-1 px-2 text-xs text-muted-foreground sm:px-3">
-                  <RotateCcw className="h-3.5 w-3.5" /> <span className="hidden sm:inline">ล้างแชทของฉัน</span>
+                    <Button aria-label="ล้างแชทของฉัน" title="ล้างแชทของฉัน" variant="ghost" size="sm" className="gap-1 px-2 text-xs text-muted-foreground sm:px-3">
+                  <RotateCcw className="h-3.5 w-3.5" /> <span>ล้าง</span>
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>รีเซ็ตแชท?</AlertDialogTitle>
+                  <AlertDialogTitle>ล้างแชทของฉัน?</AlertDialogTitle>
                   <AlertDialogDescription>
                     ข้อความในแชทของคุณจะถูกล้างออกจากหน้าจอ โดยไม่กระทบแชทของลูกค้าคนอื่น
                   </AlertDialogDescription>
